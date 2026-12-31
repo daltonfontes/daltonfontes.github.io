@@ -9,21 +9,40 @@
 html,body{height:100%;margin:0;background:#140c1f;color:#fff;font:17px/1.4 system-ui,sans-serif}
 main{position:fixed;inset:0}
 video{width:100%;height:100%;object-fit:contain;display:block}
-button{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;padding:0 24px;border:0;border-radius:24px;background:#fff;color:#1d1030;font:600 17px system-ui,sans-serif;white-space:nowrap}
-button[hidden]{display:none}
+button{min-height:48px;padding:0 22px;border:0;border-radius:24px;font:600 17px system-ui,sans-serif;white-space:nowrap}
+[hidden]{display:none!important}
+nav{position:absolute;top:calc(20px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:28px;background:rgba(20,12,31,.72)}
+nav button{background:none;color:#fff}
+nav button[aria-pressed=true]{background:#fff;color:#1d1030}
+#b{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#1d1030}
 </style>
 </head>
 <body>
 <main>
-<video id="v" src="cristais-2027.mp4" autoplay muted loop playsinline preload="auto" aria-label="Vídeo Cristais para 2027: Ametista, Calcita Ótica Amarela e Água Marinha"></video>
+<video id="v" src="cristais-2027.mp4" autoplay muted loop playsinline preload="auto"></video>
+<nav id="n" aria-label="Idioma / Language" hidden>
+<button type="button" lang="pt-BR" data-l="pt" aria-pressed="true">Português</button>
+<button type="button" lang="en" data-l="en" aria-pressed="false">English</button>
+</nav>
 <button id="b" type="button">Ativar o som</button>
 </main>
 <script>
-const v=document.getElementById('v'),b=document.getElementById('b');
-function ligar(){v.muted=false;v.currentTime=0;v.play().then(()=>b.hidden=true).catch(()=>{})}
-b.onclick=e=>{e.stopPropagation();ligar()};
-v.onclick=()=>{if(v.muted)ligar();else v.paused?v.play():v.pause()};
-v.play().catch(()=>{b.textContent='Tocar o vídeo'});
+const $=i=>document.getElementById(i),v=$('v'),b=$('b'),n=$('n');
+const T={pt:{f:'cristais-2027.mp4',h:'pt-BR',t:'Cristais para 2027',s:'Ativar o som',p:'Tocar o vídeo'},en:{f:'crystals-2027.mp4',h:'en',t:'Crystals for 2027',s:'Turn on sound',p:'Play video'}};
+let l='pt';
+function mudo(){v.muted=true;b.hidden=false;b.textContent=T[l].s;v.play().catch(e=>{if(e.name==='NotAllowedError')b.textContent=T[l].p})}
+function som(){v.muted=false;v.play().then(()=>b.hidden=true).catch(e=>{if(e.name==='NotAllowedError')mudo()})}
+function idioma(x,comSom){
+  if(x!==l){l=x;v.src=T[l].f}else v.currentTime=0;
+  document.documentElement.lang=T[l].h;document.title=T[l].t;v.setAttribute('aria-label',T[l].t);
+  n.querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.l===l));
+  comSom?som():mudo();
+}
+n.onclick=e=>{const x=e.target.dataset.l;if(x)idioma(x,true)};
+b.onclick=()=>{v.currentTime=0;som()};
+v.onclick=()=>{if(v.muted){v.currentTime=0;som()}else v.paused?v.play():v.pause()};
+mudo();
+fetch(T.en.f,{method:'HEAD'}).then(r=>{if(r.ok){n.hidden=false;if(!/^pt/i.test(navigator.language))idioma('en',false)}}).catch(()=>{});
 </script>
 </body>
 </html>
